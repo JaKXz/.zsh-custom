@@ -1,55 +1,20 @@
-tap "anomalyco/tap"
-tap "atomicjar/tap", trusted: true
-tap "datadog-labs/pack"
-tap "dopplerhq/doppler", "https://github.com/DopplerHQ/homebrew-doppler.git", trusted: true
-tap "fluxcd/tap", trusted: true
-tap "go-task/tap", trusted: true
-tap "int128/kubelogin", trusted: true
-tap "jesseduffield/lazydocker", trusted: true
-tap "jesseduffield/lazygit", trusted: true
-tap "jrockway/tap", trusted: true
-tap "kyu08/tap", trusted: true
-tap "martido/graph", trusted: true
-tap "mikescher/tap", trusted: true
-tap "oven-sh/bun", trusted: true
-tap "spacelift-io/spacelift", trusted: true
-tap "superfly/tap", trusted: true
+tap "mikescher/tap"
+# Terminal monitor for AI coding agent sessions
+brew "abtop"
 # Run your GitHub Actions locally
 brew "act"
-# Simple, modern, secure file encryption
-brew "age"
-# Code searching, linting, rewriting
-brew "ast-grep"
-# Official Amazon AWS command-line interface
-brew "awscli"
 # Clone of cat(1) with syntax highlighting and Git integration
 brew "bat"
-# Python code formatter
-brew "black"
 # Resource monitor. C++ version and continuation of bashtop and bpytop
 brew "btop"
-# Development kit for the Java programming language
-brew "openjdk"
-# Command-line tool to manipulate Android App Bundles
-brew "bundletool"
-# Powerful, clean, object-oriented scripting language
-brew "ruby"
-# Dependency manager for Cocoa projects
-brew "cocoapods"
 # GNU File, Shell, and Text utilities
 brew "coreutils"
-# Secure runtime for JavaScript and TypeScript
-brew "deno"
 # Load/unload environment variables based on $PWD
 brew "direnv"
-# CLI for interacting with Doppler secrets and configuration
-brew "doppler"
-# Simple command-line tool for creating clusters on Amazon EKS
-brew "eksctl"
+# Isolated development environments using Docker
+brew "docker-compose"
 # Run arbitrary commands when files change
 brew "entr"
-# Command-line tool to interact with exercism.io
-brew "exercism"
 # Modern, maintained replacement for ls
 brew "eza"
 # Like neofetch, but much faster because written mostly in C
@@ -64,265 +29,114 @@ brew "git"
 brew "git-interactive-rebase-tool"
 # Browse your latest git branches, formatted real fancy
 brew "git-recent"
-# Git extension to generate reports for standup meetings
-brew "git-standup"
-# High-level command-line interface for Git
-brew "git-town"
-# Official GitLab CI runner
-brew "gitlab-runner"
-# Command-driven, interactive function plotting
-brew "gnuplot"
-# Language server for `golangci-lint`
-brew "golangci-lint-langserver"
-# Graph visualization software from AT&T and Bell Labs
-brew "graphviz"
-# Post-modern modal text editor
-brew "helix"
-# Kubernetes package manager
-brew "helm"
-# Improved top (interactive process viewer)
-brew "htop"
 # Command-line benchmarking tool
 brew "hyperfine"
+# Update of iperf: measures TCP, UDP, and SCTP bandwidth
+brew "iperf3"
+# JQ clone focussed on correctness, speed, and simplicity
+brew "jaq"
 # Git-compatible distributed version control system
 brew "jj"
-# Lightweight and flexible command-line JSON processor
-brew "jq"
-# Handy way to save and run project-specific commands
-brew "just"
-# Kubernetes CLI To Manage Your Clusters In Style!
-brew "k9s"
-# Open-source distributed event streaming platform
-brew "kafka"
-# FAST Kubernetes manifests validator, with support for Custom Resources!
-brew "kubeconform"
-# Tool that can switch between kubectl contexts easily and create aliases
-brew "kubectx"
-# Kubernetes command-line interface
-brew "kubernetes-cli"
-# Template-free customization of Kubernetes YAML manifests
-brew "kustomize"
-# Kubernetes Native Policy Management
-brew "kyverno"
-# Simple terminal UI for git commands
-brew "lazygit"
-# Library to communicate with iOS devices natively
-brew "libimobiledevice"
+# TUI for interacting with the Jujutsu version control system
+brew "jjui"
 # Mac App Store command-line interface
 brew "mas"
+# Syntax-aware git merge driver
+brew "mergiraf"
 # Polyglot runtime manager (asdf rust clone)
 brew "mise"
-# Simple tool to make locally trusted development certificates
-brew "mkcert"
-# Run multiple commands in parallel
-brew "mprocs"
 # Media player based on MPlayer and mplayer2
 brew "mpv"
-# Cross-platform ncurses Spotify client written in Rust
-brew "ncspot"
-# Open-source, cross-platform JavaScript runtime environment
-brew "node"
-# Libraries for security-enabled client and server applications
-brew "nss"
-# Create, run, and share large language models (LLMs)
-brew "ollama"
-# Drop-in replacement for Terraform. Infrastructure as Code Tool
-brew "opentofu"
-# 7-Zip (high compression file archiver) implementation
-brew "p7zip"
-# Execute binaries from Python packages in isolated environments
-brew "pipx"
-# Package compiler and linker metadata toolkit
-brew "pkgconf"
-# Object-relational database system
-brew "postgresql@14", restart_service: :changed
-# Framework for managing multi-language pre-commit hooks
-brew "pre-commit"
+# Fast, disk space efficient package manager
+brew "pnpm"
+# Tool for managing OCI containers and pods
+brew "podman"
 # Wrapper to colorize and simplify ping's output
 brew "prettyping"
 # Modern replacement for ps written in Rust
 brew "procs"
 # Show ps output as a tree
 brew "pstree"
-# Persistent key-value database, with built-in net interface
-brew "redis", restart_service: :changed
-# Perl-powered file rename script with many helpful built-ins
-brew "rename"
-# Safe, concurrent, practical language
-brew "rust"
-# Simple keystroke visualizer
-brew "showkey"
-# Editor of encrypted files
-brew "sops"
-# Tail multiple Kubernetes pods & their containers
-brew "stern"
+# Search tool like grep and The Silver Searcher
+brew "ripgrep"
 # Organize software neatly under a single directory tree (e.g. /usr/local)
 brew "stow"
-# Nodejs-based tool for optimizing SVG vector graphics files
-brew "svgo"
-# CLI for interacting with TektonCD
-brew "tektoncd-cli"
-# Tool to build, change, and version infrastructure
-brew "terraform"
-# Tool to generate documentation from Terraform modules
-brew "terraform-docs"
-# Linter for Terraform files
-brew "tflint"
-# Code-search similar to ack
-brew "the_silver_searcher"
 # Display directories as trees (with optional color/HTML output)
 brew "tree"
-# Language for application scale JavaScript development
-brew "typescript"
 # Language Server Protocol implementation for TypeScript wrapping tsserver
 brew "typescript-language-server"
 # Syntax-aware linter for prose
 brew "vale"
-# Language servers for HTML, CSS, JavaScript, and JSON extracted from vscode
-brew "vscode-langservers-extracted"
-# Generate your Xcode project from a spec file and your folder structure
-brew "xcodegen"
-# JavaScript package manager
-brew "yarn"
-# Process YAML, JSON, XML, CSV and properties documents from the CLI
-brew "yq"
 # Shell extension to navigate your filesystem faster
 brew "zoxide"
-# Tool for writing better scripts
-brew "zx"
-# The AI coding agent built for the terminal.
-brew "anomalyco/tap/opencode", trusted: true
-# Go-based command-line wrapper for easy interaction with Datadog APIs
-brew "datadog-labs/pack/pup", trusted: true
-# Flux CLI
-brew "fluxcd/tap/flux"
-# A kubectl plugin for Kubernetes OpenID Connect authentication
-brew "int128/kubelogin/kubelogin"
-# A simple terminal UI for docker, written in Go
-brew "jesseduffield/lazydocker/lazydocker"
-# Query Kubernetes objects with JQ
-brew "jrockway/tap/kubectl-jq"
-#  A replacement for the default docker-ps that tries really hard to fit into the width of your terminal.
-brew "mikescher/tap/dops"
-# Spacelift client and CLI
-brew "spacelift-io/spacelift/spacectl"
+#  A replacement for the default docker-ps that tries really hard to fit into the width of your terminal. 
+brew "mikescher/tap/dops", trusted: true
 # Password manager that keeps all passwords secure behind one password
 cask "1password"
 # Command-line interface for 1Password
 cask "1password-cli"
-# Apple TV Aerial screensaver
-cask "aerial"
 # Application uninstaller
 cask "appcleaner"
+# Display management tool
+cask "betterdisplay"
 # Terminal-based AI coding assistant
-cask "claude-code"
+cask "claude-code@latest"
+# OpenAI's coding agent that runs in your terminal
+cask "codex"
 # Grab and tweak the colours you see on your screen
 cask "couleurs"
 # Collaborative team software
 cask "figma"
-# UI toolkit for building applications for mobile, web and desktop
-cask "flutter"
+# Web browser
+cask "firefox@developer-edition"
 # Screen colour temperature controller
 cask "flux-app"
-cask "font-commit-mono"
-cask "font-jetbrains-maple-mono-nf"
+# Inconsolata patched with Nerd Fonts developer icons
+cask "font-inconsolata-nerd-font"
+# JetBrains Mono patched with Nerd Fonts developer icons
 cask "font-jetbrains-mono-nerd-font"
-cask "font-monaspace"
-cask "font-patrick-hand"
-cask "font-patrick-hand-sc"
-cask "font-victor-mono"
+# MartianMono patched with Nerd Fonts developer icons
+cask "font-martian-mono-nerd-font"
+# Monaspace coding typefaces patched with Nerd Fonts icons
+cask "font-monaspace-nf"
+# Recursive Mono patched with Nerd Fonts developer icons
+cask "font-recursive-mono-nerd-font"
+# Victor Mono patched with Nerd Fonts developer icons
+cask "font-victor-mono-nerd-font"
 # Desktop client for GitHub repositories
 cask "github"
-# Git interface focused on visual interaction
-cask "gitup-app"
 # Tools to protect your emails and files
 cask "gpg-suite@nightly"
-# Terminal emulator as alternative to Apple's Terminal app
-cask "iterm2"
-# Menu bar manager
-cask "jordanbaird-ice"
-# Spot and merge differences in text and image files or folders
-cask "kaleidoscope@3"
-# Open-source screen recorder built with web technology
-cask "kap"
-# Utility that shows the latest app updates
-cask "latest"
-# Software for Logitech devices
-cask "logi-options+"
-# Optimise your webcam, headset, and Logi Dock for video meetings
-cask "logitune"
 # Clipboard manager
 cask "maccy"
-# Open-source Markdown editor
-cask "macdown"
-# GUI client for PostgreSQL databases
-cask "postico"
+# Tool to create bootable USB installers
+cask "macusb"
+# Local-first alternative to Logitech Options+ for HID++ devices
+cask "openlogi"
+# Browse, manage, inspect containers and images
+cask "podman-desktop"
 # Move and resize windows using keyboard shortcuts or snap areas
 cask "rectangle"
-# JavaScript playground that auto-evaluates as code is typed
-cask "runjs"
 # Instant messaging application focusing on security
 cask "signal"
-# Graphical client for Git version control
-cask "sourcetree"
-# Music streaming service
-cask "spotify"
-# Disposable email client
-cask "tempbox"
-# Tescontainers desktop application for local testing and development
-cask "atomicjar/tap/testcontainers-desktop"
-# Inserts pre-made snippets of text anywhere
-cask "textexpander"
-# Remote pair programming app
-cask "tuple"
-# Binary releases of VS Code without MS branding/telemetry/licensing
-cask "vscodium"
-# Rust-based terminal
-cask "warp"
-# Terminal emulator
-cask "wave"
+# Google Chromium, sans integration with Google
+cask "ungoogled-chromium"
 # GPU-accelerated cross-platform terminal emulator and multiplexer
-cask "wezterm"
+cask "wezterm@nightly"
 # Multiplayer code editor
 cask "zed"
 # Gecko based web browser
 cask "zen"
 mas "1Password for Safari", id: 1569813296
-mas "Actions", id: 1586435171
 mas "Aeroplan Shopping Button", id: 6443815835
 mas "Amphetamine", id: 937984704
 mas "Be Focused Pro", id: 961632517
-mas "Capo", id: 696977615
 mas "DaisyDisk", id: 411643860
 mas "Focus Matrix", id: 1087284172
 mas "GarageBand", id: 682658836
-mas "Icon Fun", id: 1202847196
-mas "iMovie", id: 408981434
-mas "Keynote", id: 409183694
-mas "Mactracker", id: 430255202
-mas "Mela", id: 1568924476
-mas "MindNode Next", id: 6446116532
-mas "Notability", id: 360593530
-mas "Numbers", id: 409203825
-mas "Okta Verify", id: 490179405
-mas "One Task", id: 6465745322
-mas "Pages", id: 409201541
-mas "Refined GitHub", id: 1519867270
-mas "Sequel Ace", id: 1518036000
-mas "Tomito", id: 1526042938
+mas "Keynote", id: 361285480
+mas "MindNode Classic", id: 1289197285
+mas "Numbers", id: 361304891
+mas "Pages", id: 361309726
 mas "uBlock Origin Lite", id: 6745342698
 mas "Unsplash Wallpapers", id: 1284863847
-cargo "bacon"
-cargo "cargo-deny"
-cargo "cargo-expand"
-cargo "cargo-llvm-cov"
-cargo "cargo-nextest"
-cargo "cargo-watch"
-cargo "mdbook"
-cargo "ripgrep"
-cargo "rustlings"
-cargo "top-type-sizes"
-cargo "typeshare-cli"
-cargo "wasm-bindgen-cli"
-cargo "wasm-pack"
-npm "pnpm"
