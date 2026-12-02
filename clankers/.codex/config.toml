@@ -73,3 +73,6 @@ generate_memories = true
 use_memories = true
 extract_model = "gpt-6-astra"
 consolidation_model = "gpt-6-astra"
+
+[projects."/Users/jason.kurian/src/jakxz/jakxz.github.io"]
+trust_level = "trusted"

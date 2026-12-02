@@ -7,6 +7,7 @@
 // custom settings, run the `open default settings` command
 // from the command palette or from `Zed` application menu.
 {
+  "agent_buffer_font_family": "Monaspace Radon NF",
   "agent_servers": {
     "claude-acp": {
       "default_config_options": {
@@ -30,7 +31,7 @@
   "base_keymap": "JetBrains",
   // "ui_font_size": 18,
   // "buffer_font_size": 18,
-  // "buffer_font_family": "Martian Mono",
+  "buffer_font_family": "RecMonoCasual Nerd Font",
   "buffer_font_features": {
     "calt": true,
     "liga": true,
@@ -46,6 +47,14 @@
     "ss10": true,
     "ss11": true,
     "ss12": true,
+    "ss13": true,
+    "ss14": true,
+    "ss15": true,
+    "ss16": true,
+    "ss17": true,
+    "ss18": true,
+    "ss19": true,
+    "ss20": true,
   },
   "calls": {
     "mute_on_join": true,
@@ -93,22 +102,16 @@
       "code_actions_on_format": {
         "source.fixAll.eslint": true,
       },
-      "language_servers": ["!jj_lsp", "..."],
-    },
-    "Rust": {
-      "language_servers": ["!jj_lsp", "..."],
     },
     "TSX": {
       "code_actions_on_format": {
         "source.fixAll.eslint": true,
       },
-      "language_servers": ["!jj_lsp", "..."],
     },
     "TypeScript": {
       "code_actions_on_format": {
         "source.fixAll.eslint": true,
       },
-      "language_servers": ["!jj_lsp", "..."],
     },
   },
   "lsp": {
@@ -140,32 +143,6 @@
           },
         },
       },
-      "yaml-language-server": {
-        "settings": {
-          "yaml": {
-            "customTags": ["!reference sequence"],
-          },
-        },
-      },
-      // "rust-analyzer": {
-      //   "initialization_options": {
-      //     // "cargo": {},
-      //     "check": {
-      //       "overrideCommand": [
-      //         "./tools/with-wasm-env",
-      //         "cargo",
-      //         "clippy",
-      //         "--target=wasm32-unknown-unknown",
-      //         // "--features",
-      //         // "item-details,masked-email,totp,brex,b5x",
-      //         "--all-features",
-      //         "--message-format=json",
-      //         "-p",
-      //         "op-wasm-b5x"
-      //       ]
-      //     }
-      //   }
-      // },
     },
   },
   "outline_panel": {
@@ -187,12 +164,12 @@
     "git_status": true,
   },
   "terminal": {
-    "font_family": "JetBrainsMono Nerd Font",
+    "font_family": "JetBrainsMonoNL Nerd Font Mono",
     "line_height": {
       "custom": 1.61803398875,
     },
   },
-  "theme": "One Dark",
+  "theme": "Everforest Dark Hard (material)",
   "title_bar": {
     "show_branch_name": true, // Show/hide branch name
     "show_menus": true, // Show/hide menus

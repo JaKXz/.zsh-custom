@@ -38,6 +38,8 @@ source $ZSH/oh-my-zsh.sh
 export GPG_TTY=$(tty)
 export EDITOR=vim
 export MANPAGER="less -R --use-color -Dd+r -Du+b"
+# Let less pass Nerd Font (Private Use Area) glyphs through instead of showing <U+XXXX>
+export LESSUTFCHARDEF="E000-F8FF:p,F0000-FFFFD:p,100000-10FFFD:p"
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh

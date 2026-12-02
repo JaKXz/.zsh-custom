@@ -18,6 +18,8 @@ jj log -r "$revision" --no-graph -T 'commit_id ++ "\n"'
 ll = ["log", "-r", "all()", "--limit", "20"]
 lll = ["log", "-r", "all()"]
 
+pr = ["util", "exec", "--", "jj-gh", "pr"]
+
 # `jj push <suffix>` to create/move `jakxz/<suffix>` at @, track it, and push.
 # `bookmark set` is create-or-update, so this works for the first push and for
 # every re-push after an amend. `git push -b` auto-tracks a new bookmark on its

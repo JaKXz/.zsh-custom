@@ -88,5 +88,6 @@
   "promptSuggestionEnabled": false,
   "theme": "auto",
   "autoCompactEnabled": false,
-  "inputNeededNotifEnabled": true
+  "inputNeededNotifEnabled": true,
+  "tui": "fullscreen"
 }
