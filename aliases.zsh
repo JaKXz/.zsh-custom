@@ -18,6 +18,7 @@ alias sp='sudo purge'
 # find . -name .gitattributes | map dirname
 alias map='xargs -n1'
 alias jq='jaq'
+alias cdxup='codex app-server daemon update --from-cli --yes'
 
 # Change working directory to the top-most Finder window location
 function cdf() { # short for `cdfinder`

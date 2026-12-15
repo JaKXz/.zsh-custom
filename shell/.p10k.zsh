@@ -361,8 +361,21 @@
   #
   # VCS_STATUS_* parameters are set by gitstatus plugin. See reference:
   # https://github.com/romkatv/gitstatus/blob/master/gitstatus.plugin.zsh.
+
+  # jj repos get the jj segment instead (see prompt_jj below). Checked against
+  # gitstatus's workdir, not $PWD, so a plain git repo nested inside a jj repo
+  # (e.g. a submodule) still shows git status.
+  function my_git_in_jj() { [[ -n $VCS_STATUS_WORKDIR && -d $VCS_STATUS_WORKDIR/.jj ]] }
+
   function my_git_formatter() {
     emulate -L zsh
+
+    # Empty content plus an empty icon (my_git_icon_formatter) makes p10k drop
+    # the whole vcs segment, "on " prefix included.
+    if my_git_in_jj; then
+      typeset -g my_git_format=
+      return
+    fi
 
     if [[ -n $P9K_CONTENT ]]; then
       # If P9K_CONTENT is not empty, use it. It's either "loading" or from vcs_info (not from
@@ -456,6 +469,17 @@
   }
   functions -M my_git_formatter 2>/dev/null
 
+  # Icon for the vcs segment: the default icon, or nothing in jj repos.
+  function my_git_icon_formatter() {
+    emulate -L zsh
+    if my_git_in_jj; then
+      typeset -g my_git_icon=
+    else
+      typeset -g my_git_icon=$P9K_VISUAL_IDENTIFIER
+    fi
+  }
+  functions -M my_git_icon_formatter 2>/dev/null
+
   # Don't count the number of unstaged, untracked and conflicted files in Git repositories with
   # more than this many files in the index. Negative value means infinity.
   #
@@ -481,8 +505,8 @@
   # Icon color.
   typeset -g POWERLEVEL9K_VCS_VISUAL_IDENTIFIER_COLOR=76
   typeset -g POWERLEVEL9K_VCS_LOADING_VISUAL_IDENTIFIER_COLOR=244
-  # Custom icon.
-  # typeset -g POWERLEVEL9K_VCS_VISUAL_IDENTIFIER_EXPANSION='⭐'
+  # Custom icon: hidden in jj repos (see my_git_icon_formatter).
+  typeset -g POWERLEVEL9K_VCS_VISUAL_IDENTIFIER_EXPANSION='${$((my_git_icon_formatter()))+${my_git_icon}}'
   # Custom prefix.
   typeset -g POWERLEVEL9K_VCS_PREFIX='%fon '
 
@@ -1553,11 +1577,31 @@
   # Custom segment for jj, built on the oh-my-zsh `jj` plugin. Requires the
   # `jj` plugin in your omz plugins=(...) list (provides __jj_prompt_jj, which
   # honors the ignore-working-copy zstyle below). Add `jj` to *_PROMPT_ELEMENTS.
+  #
+  # Example: jakxz/foo+1 ◆ ○ ✘1 ⇕ ⇡3 ↻ +12 -3 fix the thing
+  #   jakxz/foo+1  nearest bookmark at or below @; +N = commits @ is above it
+  #   ◆            @ is immutable
+  #   ○            @ is empty
+  #   ✘1           conflicted commits in the stack (segment turns red)
+  #   ⇕            @'s change id is divergent
+  #   ⇡3           commits at or below the bookmark that aren't on any remote
+  #   ↻            trunk() moved past the stack's base: `jj restack` (yellow)
+  #   +12 -3       lines added/removed in @ (green/red), as of the last snapshot
+  #   fix the…     @'s description, or @-'s when @ is empty (grey)
 
   # Don't let prompt rendering snapshot the working copy: fast + no side effects.
   # Trade-off: the prompt reflects the last *snapshotted* state, so brand-new
   # unsaved edits show up only after the next real `jj` command. Worth it.
   zstyle ':omz:plugins:jj' ignore-working-copy true
+
+  # Spawning jj is the whole cost of this segment (~80ms in a big repo, even
+  # for an empty query). Without snapshotting, the output depends only on jj's
+  # current operation, so cache the rendered segment per workspace, keyed on
+  # the operation id. jj then runs only on the first prompt after a jj
+  # operation. Caveat: a jj config change (e.g. the trunk() alias) shows up
+  # after the next jj operation or in a new shell.
+  # workspace root -> "<operation id(s)>\t<color>\t<text>"
+  typeset -gA _my_jj_cache
 
   function prompt_jj() {
     emulate -L zsh
@@ -1568,60 +1612,92 @@
     while [[ -n $dir && ! -d $dir/.jj ]]; do dir=${dir%/*}; done
     [[ -d $dir/.jj ]] || return
 
+    # Cache key: the operation id(s), i.e. the file names in op_heads/heads,
+    # read with a glob (no process). In a secondary workspace .jj/repo is a
+    # file holding the path of the shared repo dir. An empty key (unknown
+    # layout) just disables caching.
+    local repo=$dir/.jj/repo key
+    if [[ -f $repo ]]; then
+      repo=$(<$repo)
+      [[ $repo == /* ]] || repo=$dir/.jj/$repo
+    fi
+    local -a heads=($repo/op_heads/heads/*(N:t))
+    key=${(j:,:)heads}
+    local -a hit=("${(@ps:\t:)_my_jj_cache[$dir]}")
+    if [[ -n $key && $hit[1] == $key ]]; then
+      p10k segment -f $hit[2] -i 'jj' -t "${(pj:\t:)hit[3,-1]}"
+      return
+    fi
+
     # Fallback if the omz jj plugin isn't loaded for some reason.
     if (( ! $+functions[__jj_prompt_jj] )); then
       function __jj_prompt_jj() { command jj --no-pager --ignore-working-copy "$@" }
     fi
 
-    # ONE jj call: a line for @ (working copy) + a line for nearest bookmark.
+    # ONE jj call: a line each for @, the nearest bookmark(s), and the stack
+    # (trunk()..@). Every line carries membership flags from contained_in(), so
+    # all the counts below come from this call. Fields: kind, local
+    # bookmarks, flags, then for @ only: lines added, lines removed,
+    # description. --limit keeps the prompt fast when trunk() falls back to
+    # root() (no remote): counts become lower bounds.
+    #   flags: e empty, x conflict, ! divergent, i immutable, B nearest
+    #          bookmark head, a above that bookmark, u on no remote,
+    #          R trunk() not under @
     local raw
-    raw=$(__jj_prompt_jj log --no-graph --color never \
-      -r '@ | heads(::@ & bookmarks())' \
-      -T 'if(current_working_copy,"@","b") ++ "\t" ++ change_id.shortest(4) ++ "\t" ++ bookmarks ++ "\t" ++ if(empty,"e") ++ if(conflict,"x") ++ if(divergent,"!") ++ "\n"' \
+    raw=$(__jj_prompt_jj log --no-graph --color never --limit 50 \
+      -r '@ | heads(::@ & bookmarks()) | (trunk()..@)' \
+      -T '
+        if(current_working_copy, "@", "-") ++ "\t" ++
+        local_bookmarks.map(|b| b.name() ++ if(b.conflict(), "??")).join(" ") ++ "\t" ++
+        if(empty, "e") ++ if(conflict, "x") ++ if(divergent, "!") ++ if(immutable, "i") ++
+        if(self.contained_in("heads(::@ & bookmarks())"), "B") ++
+        if(self.contained_in("heads(::@ & bookmarks())..@"), "a") ++
+        if(!self.contained_in("::remote_bookmarks()"), "u") ++
+        if(current_working_copy && !self.contained_in("trunk()::"), "R") ++ "\t" ++
+        if(current_working_copy, self.diff().stat().total_added()) ++ "\t" ++
+        if(current_working_copy, self.diff().stat().total_removed()) ++ "\t" ++
+        if(current_working_copy, truncate_end(24, coalesce(
+          description.first_line(),
+          if(empty, parents.map(|p| p.description().first_line()).join(" + ")),
+        ), "…")) ++ "\n"' \
       2>/dev/null) || return
 
-    local line cid bookmark flags
-    local -a parts
-    while IFS= read -r line; do
-      IFS=$'\t' read -rA parts <<< "$line"
-      if [[ ${parts[1]} == '@' ]]; then
-        cid=${parts[2]}; flags=${parts[4]:-}
-        [[ -n ${parts[3]:-} ]] && bookmark=${parts[3]}   # @ may itself hold a bookmark
-      else
-        [[ -z ${bookmark:-} ]] && bookmark=${parts[3]:-}
+    # Split on tabs with "${(@ps:\t:)...}": unlike `IFS=$'\t' read`, it keeps
+    # empty fields (tab is IFS whitespace, so read collapses runs of tabs).
+    local line flags desc bookmark
+    local -i seen=0 dist=0 unpushed=0 conflicts=0 added=0 removed=0
+    local -a f
+    for line in "${(@f)raw}"; do
+      f=("${(@ps:\t:)line}")
+      if [[ $f[1] == '@' ]]; then
+        seen=1 flags=$f[3] added=$f[4] removed=$f[5]
+        desc=${(j: :)f[6,-1]}                      # rejoin if the text held a tab
       fi
-    done <<< "$raw"
+      [[ -z $bookmark && $f[3] == *B* ]] && bookmark=$f[2]
+      [[ $f[3] == *a* ]] && dist+=1                    # @ and anything else above the bookmark
+      [[ $f[3] == *u* && $f[3] != *a* ]] && unpushed+=1  # at/below the bookmark, on no remote
+      [[ $f[3] == *x* ]] && conflicts+=1
+    done
+    (( seen )) || return
 
-    # Ahead/behind of the bookmark vs its @origin remote: two tiny revset
-    # queries (only when a bookmark exists). Referencing <name>@origin works
-    # whether or not the bookmark is tracked. If there's no remote counterpart
-    # yet (unpushed branch) the first query exits non-zero -> mark local-only.
-    local ahead=0 behind=0 noremote=0 primary=${bookmark%% *}
-    if [[ -n $primary ]]; then
-      local a b
-      a=$(__jj_prompt_jj log --no-graph --color never -T '"."' \
-        -r "${primary}@origin..${primary}" 2>/dev/null)
-      if (( $? )); then
-        noremote=1
-      else
-        b=$(__jj_prompt_jj log --no-graph --color never -T '"."' \
-          -r "${primary}..${primary}@origin" 2>/dev/null)
-        ahead=${#a} behind=${#b}
-      fi
-    fi
+    local text=${bookmark:-(detached)}
+    (( dist ))             && text+="+${dist}"        # @ is N commits above the bookmark
+    [[ $flags == *i* ]]    && text+=' ◆'              # immutable change
+    [[ $flags == *e* ]]    && text+=' ○'              # empty change
+    (( conflicts ))        && text+=" ✘${conflicts}"  # conflicted commits in the stack
+    [[ $flags == *'!'* ]]  && text+=' ⇕'              # divergent change-id
+    (( unpushed ))         && text+=" ⇡${unpushed}"   # bookmark has commits on no remote
+    [[ $flags == *R* ]]    && text+=' ↻'              # trunk() moved past the base: jj restack
+    text=${text//\%/%%}                               # escape % for the prompt
+    (( added ))            && text+=" %76F+${added}"   # lines added in @ (green)
+    (( removed ))          && text+=" %160F-${removed}" # lines removed in @ (red)
+    desc=${${desc//[[:cntrl:]]/ }//\%/%%}             # tabs/escapes would break the prompt
+    [[ -n $desc ]]         && text+=" %244F${desc}"   # description in grey
 
-    local text="${bookmark:-(detached)} @${cid}"
-    [[ $flags == *e* ]]   && text+=' ○'        # empty change
-    [[ $flags == *x* ]]   && text+=' ✘'        # conflict
-    [[ $flags == *'!'* ]] && text+=' ⇕'        # divergent change-id
-    (( ahead ))           && text+=" ⇡${ahead}"   # local commits not on @origin
-    (( behind ))          && text+=" ⇣${behind}"  # @origin commits not local
-    (( noremote ))        && text+=' ⇡?'       # bookmark has no @origin yet (unpushed)
-    text=${text//\%/%%}                          # escape % for the prompt
-
-    local color=99                               # jj purple
-    (( behind ))         && color=178            # yellow: remote has commits you lack
-    [[ $flags == *x* ]]  && color=160            # red on conflict (wins)
+    local color=99                                    # jj purple
+    [[ $flags == *R* ]]    && color=178               # yellow: rebase onto trunk() pending
+    (( conflicts ))        && color=160               # red on conflict (wins)
+    [[ -n $key ]] && _my_jj_cache[$dir]=$key$'\t'$color$'\t'$text
     p10k segment -f $color -i 'jj' -t "$text"
   }
 

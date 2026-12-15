@@ -15,14 +15,15 @@
       "mcp__claude_ai_Atlassian_MCP__getAccessibleAtlassianResources",
       "mcp__claude_ai_Notion__*",
       "Bash(~/.claude/hype-machine/pr-review-threads.sh:*)",
-      "Bash(~/.claude/hype-machine/figma-comments.sh:*)",
-      "mcp__claude_ai_Figma__get_metadata",
-      "mcp__claude_ai_Figma__get_design_context",
       "Bash(gh auth status)",
       "Bash(gh search:*)",
       "Bash(gh api user:*)",
       "Bash(gh auth switch:*)",
-      "Bash(crontab:*)"
+      "Bash(crontab:*)",
+      "mcp__plugin_figma_figma__get_comments",
+      "mcp__plugin_figma_figma__create_session",
+      "mcp__plugin_figma_figma__get_metadata",
+      "mcp__plugin_figma_figma__get_design_context"
     ],
     "defaultMode": "plan"
   },
@@ -86,8 +87,8 @@
     }
   },
   "promptSuggestionEnabled": false,
+  "tui": "fullscreen",
   "theme": "auto",
   "autoCompactEnabled": false,
-  "inputNeededNotifEnabled": true,
-  "tui": "fullscreen"
+  "inputNeededNotifEnabled": true
 }
