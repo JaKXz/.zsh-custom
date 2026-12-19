@@ -28,32 +28,17 @@
   # Zsh >= 5.1 is required.
   autoload -Uz is-at-least && is-at-least 5.1 || return
 
-  function prompt_my_node_version() {
-    emulate -L zsh
-    local version
-    local -a parts
-    if [[ -z $_my_mise_shown[NODEJS] ]] && (( $+commands[node] )); then
-      version=$(command node --version 2>/dev/null) && parts+=("$version")
-    fi
-    if [[ -f yarn.lock && -z $_my_mise_shown[YARN] ]] && (( $+commands[yarn] )); then
-      version=$(command yarn -v 2>/dev/null) && parts+=("🧶$version")
-    fi
-    if [[ -f pnpm-lock.yaml && -z $_my_mise_shown[PNPM] ]] && (( $+commands[pnpm] )); then
-      version=$(command pnpm -v 2>/dev/null) && parts+=("pnpm@$version")
-    fi
-    if [[ -f package-lock.json && -z $_my_mise_shown[NPM] ]] && (( $+commands[npm] )); then
-      version=$(command npm -v 2>/dev/null) && parts+=("npm@$version")
-    fi
-    (( $#parts )) || return
-    local text=${(j: :)parts} icon=
-    [[ -z $_my_mise_shown[NODEJS] ]] && icon=NODE_ICON
-    text=${${text//[[:cntrl:]]/ }//\%/%%}
-    p10k segment -b green -f white -r -i "$icon" -t "$text"
-  }
-
   prompt_my_ruby_version() {
-    local rubyv=$(ruby --version 2>&1 | awk '{print $2}')
-    _p9k_prompt_segment "$0" "red" "$_p9k_color2" 'RUBY_ICON' 0 '' "$rubyv"
+    emulate -L zsh
+    [[ -z $_my_mise_shown[RUBY] ]] || return
+    local output version
+    output=$(MISE_AUTO_INSTALL=false MISE_EXEC_AUTO_INSTALL=false \
+      command ruby --version </dev/null 2>/dev/null) ||
+      output=$(/usr/bin/ruby --version </dev/null 2>/dev/null) || return
+    version=${${output#* }%%[[:space:]]*}
+    [[ $version == [0-9]* ]] || return
+    version=${${version//[[:cntrl:]]/ }//\%/%%}
+    p10k segment -f 168 -r -i RUBY_ICON -t "$version"
   }
 
   # The list of segments shown on the left. Fill it with the most important segments.
@@ -79,11 +64,11 @@
     anaconda                # conda environment (https://conda.io/)
     pyenv                   # python environment (https://github.com/pyenv/pyenv)
     # goenv                   # go environment (https://github.com/syndbg/goenv)
-    # my_ruby_version
-    my_node_version         # node.js version
-    package               # name@version from package.json (https://docs.npmjs.com/files/package.json)
-    go_version            # go version (https://golang.org)
-    rust_version          # rustc version (https://www.rust-lang.org)
+    my_ruby_version         # active Ruby, falling back to system Ruby
+    node_version            # node.js version
+    package                 # name@version from package.json (https://docs.npmjs.com/files/package.json)
+    go_version              # go version (https://golang.org)
+    rust_version            # rustc version (https://www.rust-lang.org)
     # dotnet_version        # .NET version (https://dotnet.microsoft.com)
     # php_version           # php version (https://www.php.net/)
     # laravel_version       # laravel php framework version (https://laravel.com/)
@@ -104,7 +89,7 @@
     google_app_cred         # google application credentials (https://cloud.google.com/docs/authentication/production)
     context                 # user@hostname
     # nordvpn                 # nordvpn connection status, linux only (https://nordvpn.com/)
-    ranger                  # ranger shell (https://github.com/ranger/ranger)
+    # ranger                  # ranger shell (https://github.com/ranger/ranger)
     # nnn                     # nnn shell (https://github.com/jarun/nnn)
     vim_shell               # vim shell indicator (:sh)
     # midnight_commander      # midnight commander shell (https://midnight-commander.org/)
@@ -115,9 +100,9 @@
     # disk_usage            # disk usage
     # ram                   # free RAM
     # swap                  # used swap
-    todo                    # todo items (https://github.com/todotxt/todo.txt-cli)
-    timewarrior             # timewarrior tracking status (https://timewarrior.net/)
-    taskwarrior             # taskwarrior task count (https://taskwarrior.org/)
+    # todo                    # todo items (https://github.com/todotxt/todo.txt-cli)
+    # timewarrior             # timewarrior tracking status (https://timewarrior.net/)
+    # taskwarrior             # taskwarrior task count (https://taskwarrior.org/)
     # =========================[ Line #2 ]=========================
     newline
     # ip                    # ip address and bandwidth usage for a specified network interface
@@ -604,6 +589,9 @@
   # This includes uninstalled versions and "system", as with the old asdf segment.
   typeset -g POWERLEVEL9K_MISE_FOREGROUND=66
   typeset -g POWERLEVEL9K_MISE_RUBY_FOREGROUND=168
+  # Both Ruby segments require a project marker here or in a parent directory.
+  typeset -g POWERLEVEL9K_MISE_RUBY_SHOW_ON_UPGLOB='Gemfile|Gemfile.lock|Rakefile|.ruby-version|*.rb|*.gemspec'
+  typeset -g POWERLEVEL9K_MY_RUBY_VERSION_SHOW_ON_UPGLOB=$POWERLEVEL9K_MISE_RUBY_SHOW_ON_UPGLOB
   typeset -g POWERLEVEL9K_MISE_PYTHON_FOREGROUND=37
   typeset -g POWERLEVEL9K_MISE_GOLANG_FOREGROUND=37
   typeset -g POWERLEVEL9K_MISE_NODEJS_FOREGROUND=70
@@ -623,7 +611,7 @@
   typeset -g POWERLEVEL9K_MISE_BUN_VISUAL_IDENTIFIER_EXPANSION=$'\uE76F'        # nf-dev-bun
   typeset -g POWERLEVEL9K_MISE_WATCHEXEC_VISUAL_IDENTIFIER_EXPANSION=$'\uF021'  # nf-fa-refresh
 
-  # The mise segment precedes its fallbacks and records only the tools it displays.
+  # The mise segment precedes its fallbacks and records the tools it supplies.
   typeset -gA _my_mise_shown=()
 
   function prompt_mise() {
@@ -980,42 +968,51 @@
   # Custom icon.
   # typeset -g POWERLEVEL9K_GOENV_VISUAL_IDENTIFIER_EXPANSION='⭐'
 
-  ##########[ nodenv: node.js version from nodenv (https://github.com/nodenv/nodenv) ]##########
-  # Nodenv color.
-  typeset -g POWERLEVEL9K_NODENV_FOREGROUND=70
-  # Hide node version if it doesn't come from one of these sources.
-  typeset -g POWERLEVEL9K_NODENV_SOURCES=(shell local global)
-  # If set to false, hide node version if it's the same as global:
-  # $(nodenv version-name) == $(nodenv global).
-  typeset -g POWERLEVEL9K_NODENV_PROMPT_ALWAYS_SHOW=false
-  # If set to false, hide node version if it's equal to "system".
-  typeset -g POWERLEVEL9K_NODENV_SHOW_SYSTEM=true
-  # Custom icon.
-  # typeset -g POWERLEVEL9K_NODENV_VISUAL_IDENTIFIER_EXPANSION='⭐'
-
-  ##############[ nvm: node.js version from nvm (https://github.com/nvm-sh/nvm) ]###############
-  # Nvm color.
-  typeset -g POWERLEVEL9K_NVM_FOREGROUND=70
-  # Custom icon.
-  # typeset -g POWERLEVEL9K_NVM_VISUAL_IDENTIFIER_EXPANSION='⭐'
-
-  ############[ nodeenv: node.js environment (https://github.com/ekalinin/nodeenv) ]############
-  # Nodeenv color.
-  typeset -g POWERLEVEL9K_NODEENV_FOREGROUND=70
-  # Don't show Node version next to the environment name.
-  typeset -g POWERLEVEL9K_NODEENV_SHOW_NODE_VERSION=false
-  # Separate environment name from Node version only with a space.
-  typeset -g POWERLEVEL9K_NODEENV_{LEFT,RIGHT}_DELIMITER=
-  # Custom icon.
-  # typeset -g POWERLEVEL9K_NODEENV_VISUAL_IDENTIFIER_EXPANSION='⭐'
-
-  ##############################[ node_version: node.js version ]###############################
-  # Node version color.
-  typeset -g POWERLEVEL9K_NODE_VERSION_FOREGROUND=70
-  # Show node version only when in a directory tree containing package.json.
+  ####################[ node_version: Node.js and package-manager versions ]####################
+  typeset -g POWERLEVEL9K_NODE_VERSION_FOREGROUND=white
+  typeset -g POWERLEVEL9K_NODE_VERSION_BACKGROUND=
+  # Skip version commands outside a directory tree containing package.json.
   typeset -g POWERLEVEL9K_NODE_VERSION_PROJECT_ONLY=true
   # Custom icon.
   # typeset -g POWERLEVEL9K_NODE_VERSION_VISUAL_IDENTIFIER_EXPANSION='⭐'
+
+  function prompt_node_version() {
+    emulate -L zsh
+    if [[ $POWERLEVEL9K_NODE_VERSION_PROJECT_ONLY == true ]]; then
+      local dir=$PWD
+      while [[ ! -f $dir/package.json ]]; do
+        [[ $dir == / ]] && return
+        dir=${dir:h}
+      done
+    fi
+
+    # Probe installed tools only; prompt rendering must not download or request input.
+    local version
+    local -a parts
+    if [[ -z $_my_mise_shown[NODEJS] ]] && (( $+commands[node] )); then
+      version=$(MISE_AUTO_INSTALL=false MISE_EXEC_AUTO_INSTALL=false \
+        command node --version </dev/null 2>/dev/null) && parts+=("$version")
+    fi
+    if [[ -f yarn.lock && -z $_my_mise_shown[YARN] ]] && (( $+commands[yarn] )); then
+      version=$(MISE_AUTO_INSTALL=false MISE_EXEC_AUTO_INSTALL=false COREPACK_ENABLE_NETWORK=0 \
+        command yarn -v </dev/null 2>/dev/null) && parts+=("🧶$version")
+    fi
+    if [[ -f pnpm-lock.yaml && -z $_my_mise_shown[PNPM] ]] && (( $+commands[pnpm] )); then
+      # Even a matching pin can query registry metadata unless pnpm is offline.
+      version=$(MISE_AUTO_INSTALL=false MISE_EXEC_AUTO_INSTALL=false COREPACK_ENABLE_NETWORK=0 \
+        pnpm_config_pm_on_fail=error pnpm_config_offline=true \
+        command pnpm -v </dev/null 2>/dev/null) && parts+=("pnpm@$version")
+    fi
+    if [[ -f package-lock.json && -z $_my_mise_shown[NPM] ]] && (( $+commands[npm] )); then
+      version=$(MISE_AUTO_INSTALL=false MISE_EXEC_AUTO_INSTALL=false COREPACK_ENABLE_NETWORK=0 \
+        command npm -v </dev/null 2>/dev/null) && parts+=("npm@$version")
+    fi
+    (( $#parts )) || return
+    local text=${(j: :)parts} icon=
+    [[ -z $_my_mise_shown[NODEJS] ]] && icon=NODE_ICON
+    text=${${text//[[:cntrl:]]/ }//\%/%%}
+    p10k segment -r -i "$icon" -t "$text"
+  }
 
   #######################[ go_version: go version (https://golang.org) ]########################
   # Go version color.
