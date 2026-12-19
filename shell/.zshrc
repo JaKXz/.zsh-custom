@@ -27,7 +27,7 @@ ZSH_CUSTOM=$HOME/src/jakxz/.zsh-custom
 plugins=(
   jj
   git
-  resty
+  # resty
   zsh-autosuggestions
   gh
 )
@@ -35,7 +35,7 @@ plugins=(
 source $ZSH/oh-my-zsh.sh
 
 # User configuration
-export GPG_TTY=$(tty)
+export GPG_TTY=$TTY
 export EDITOR=vim
 export MANPAGER="less -R --use-color -Dd+r -Du+b"
 # Let less pass Nerd Font (Private Use Area) glyphs through instead of showing <U+XXXX>
@@ -48,9 +48,9 @@ autoload -U +X bashcompinit && bashcompinit
 complete -o nospace -C /usr/local/bin/bit bit
 
 # https://docs.brew.sh/FAQ#why-should-i-install-homebrew-in-the-default-location
-[[ -x /home/linuxbrew/.linuxbrew/bin/brew ]] && eval $(/home/linuxbrew/.linuxbrew/bin/brew shellenv)
-[[ -x /usr/local/bin/brew ]] && eval $(/usr/local/bin/brew shellenv)
-[[ -x /opt/homebrew/bin/brew ]] && eval $(/opt/homebrew/bin/brew shellenv)
+[[ -x /home/linuxbrew/.linuxbrew/bin/brew ]] && eval $(/home/linuxbrew/.linuxbrew/bin/brew shellenv zsh)
+[[ -x /usr/local/bin/brew ]] && eval $(/usr/local/bin/brew shellenv zsh)
+[[ -x /opt/homebrew/bin/brew ]] && eval $(/opt/homebrew/bin/brew shellenv zsh)
 
 # enable command-not-found if installed
 if [ -f /etc/zsh_command_not_found ]; then
