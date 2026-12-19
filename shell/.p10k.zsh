@@ -29,12 +29,26 @@
   autoload -Uz is-at-least && is-at-least 5.1 || return
 
   function prompt_my_node_version() {
-    (( ! ${+commands[node]} )) && return
-    [[ -f yarn.lock ]] && local yarnv=" 🧶"$(yarn -v)
-    [[ -f pnpm-lock.yaml ]] && local pnpmv=" pnpm@"$(pnpm -v)
-    [[ -f package-lock.json ]] && local npmv=" npm@"$(npm -v)
-    local nodev=$(node --version 2>&1)
-    _p9k_prompt_segment "$0" "green" "white" 'NODE_ICON' 0 '' "$nodev$yarnv$pnpmv$npmv"
+    emulate -L zsh
+    local version
+    local -a parts
+    if [[ -z $_my_mise_shown[NODEJS] ]] && (( $+commands[node] )); then
+      version=$(command node --version 2>/dev/null) && parts+=("$version")
+    fi
+    if [[ -f yarn.lock && -z $_my_mise_shown[YARN] ]] && (( $+commands[yarn] )); then
+      version=$(command yarn -v 2>/dev/null) && parts+=("🧶$version")
+    fi
+    if [[ -f pnpm-lock.yaml && -z $_my_mise_shown[PNPM] ]] && (( $+commands[pnpm] )); then
+      version=$(command pnpm -v 2>/dev/null) && parts+=("pnpm@$version")
+    fi
+    if [[ -f package-lock.json && -z $_my_mise_shown[NPM] ]] && (( $+commands[npm] )); then
+      version=$(command npm -v 2>/dev/null) && parts+=("npm@$version")
+    fi
+    (( $#parts )) || return
+    local text=${(j: :)parts} icon=
+    [[ -z $_my_mise_shown[NODEJS] ]] && icon=NODE_ICON
+    text=${${text//[[:cntrl:]]/ }//\%/%%}
+    p10k segment -b green -f white -r -i "$icon" -t "$text"
   }
 
   prompt_my_ruby_version() {
@@ -60,7 +74,7 @@
     command_execution_time  # duration of the last command
     background_jobs         # presence of background jobs
     direnv                  # direnv status (https://direnv.net/)
-    asdf                    # asdf version manager (https://github.com/asdf-vm/asdf)
+    mise                    # mise tool versions (https://mise.jdx.dev/)
     virtualenv              # python virtual environment (https://docs.python.org/3/library/venv.html)
     anaconda                # conda environment (https://conda.io/)
     pyenv                   # python environment (https://github.com/pyenv/pyenv)
@@ -116,7 +130,7 @@
   )
 
   # Defines character set used by powerlevel10k. It's best to let `p10k configure` set it for you.
-  typeset -g POWERLEVEL9K_MODE=nerdfont-complete
+  typeset -g POWERLEVEL9K_MODE=nerdfont-v3
   # When set to `moderate`, some icons will have an extra space after them. This is meant to avoid
   # icon overlap when using non-monospace fonts. When set to `none`, spaces are not added.
   typeset -g POWERLEVEL9K_ICON_PADDING=none
@@ -585,145 +599,126 @@
   # Custom icon.
   # typeset -g POWERLEVEL9K_DIRENV_VISUAL_IDENTIFIER_EXPANSION='⭐'
 
-  ###############[ asdf: asdf version manager (https://github.com/asdf-vm/asdf) ]###############
-  # Default asdf color. Only used to display tools for which there is no color override (see below).
-  # Tip:  Override this parameter for ${TOOL} with POWERLEVEL9K_ASDF_${TOOL}_FOREGROUND.
-  typeset -g POWERLEVEL9K_ASDF_FOREGROUND=66
+  #####################[ mise: tool versions (https://mise.jdx.dev/) ]#####################
+  # Show selected versions only when they differ from the tool's global defaults.
+  # This includes uninstalled versions and "system", as with the old asdf segment.
+  typeset -g POWERLEVEL9K_MISE_FOREGROUND=66
+  typeset -g POWERLEVEL9K_MISE_RUBY_FOREGROUND=168
+  typeset -g POWERLEVEL9K_MISE_PYTHON_FOREGROUND=37
+  typeset -g POWERLEVEL9K_MISE_GOLANG_FOREGROUND=37
+  typeset -g POWERLEVEL9K_MISE_NODEJS_FOREGROUND=70
+  typeset -g POWERLEVEL9K_MISE_RUST_FOREGROUND=37
+  typeset -g POWERLEVEL9K_MISE_DOTNET_CORE_FOREGROUND=134
+  typeset -g POWERLEVEL9K_MISE_FLUTTER_FOREGROUND=38
+  typeset -g POWERLEVEL9K_MISE_LUA_FOREGROUND=32
+  typeset -g POWERLEVEL9K_MISE_JAVA_FOREGROUND=32
+  typeset -g POWERLEVEL9K_MISE_PERL_FOREGROUND=67
+  typeset -g POWERLEVEL9K_MISE_ERLANG_FOREGROUND=125
+  typeset -g POWERLEVEL9K_MISE_ELIXIR_FOREGROUND=129
+  typeset -g POWERLEVEL9K_MISE_POSTGRES_FOREGROUND=31
+  typeset -g POWERLEVEL9K_MISE_PHP_FOREGROUND=99
+  typeset -g POWERLEVEL9K_MISE_HASKELL_FOREGROUND=172
+  typeset -g POWERLEVEL9K_MISE_JULIA_FOREGROUND=70
+  # Per-tool icon overrides work too, e.g. POWERLEVEL9K_MISE_NODEJS_VISUAL_IDENTIFIER_EXPANSION.
+  typeset -g POWERLEVEL9K_MISE_BUN_VISUAL_IDENTIFIER_EXPANSION=$'\uE76F'        # nf-dev-bun
+  typeset -g POWERLEVEL9K_MISE_WATCHEXEC_VISUAL_IDENTIFIER_EXPANSION=$'\uF021'  # nf-fa-refresh
 
-  # There are four parameters that can be used to hide asdf tools. Each parameter describes
-  # conditions under which a tool gets hidden. Parameters can hide tools but not unhide them. If at
-  # least one parameter decides to hide a tool, that tool gets hidden. If no parameter decides to
-  # hide a tool, it gets shown.
-  #
-  # Special note on the difference between POWERLEVEL9K_ASDF_SOURCES and
-  # POWERLEVEL9K_ASDF_PROMPT_ALWAYS_SHOW. Consider the effect of the following commands:
-  #
-  #   asdf local  python 3.8.1
-  #   asdf global python 3.8.1
-  #
-  # After running both commands the current python version is 3.8.1 and its source is "local" as
-  # it takes precedence over "global". If POWERLEVEL9K_ASDF_PROMPT_ALWAYS_SHOW is set to false,
-  # it'll hide python version in this case because 3.8.1 is the same as the global version.
-  # POWERLEVEL9K_ASDF_SOURCES will hide python version only if the value of this parameter doesn't
-  # contain "local".
+  # The mise segment precedes its fallbacks and records only the tools it displays.
+  typeset -gA _my_mise_shown=()
 
-  # Hide tool versions that don't come from one of these sources.
-  #
-  # Available sources:
-  #
-  # - shell   `asdf current` says "set by ASDF_${TOOL}_VERSION environment variable"
-  # - local   `asdf current` says "set by /some/not/home/directory/file"
-  # - global  `asdf current` says "set by /home/username/file"
-  #
-  # Note: If this parameter is set to (shell local global), it won't hide tools.
-  # Tip:  Override this parameter for ${TOOL} with POWERLEVEL9K_ASDF_${TOOL}_SOURCES.
-  typeset -g POWERLEVEL9K_ASDF_SOURCES=(shell local global)
+  function prompt_mise() {
+    emulate -L zsh
+    _my_mise_shown=()
+    {
+      (( $+commands[mise] )) || return
+      local json_parser=${commands[jq]:-${commands[jaq]}}
+      [[ -n $json_parser ]] || return
 
-  # If set to false, hide tool versions that are the same as global.
-  #
-  # Note: The name of this parameter doesn't reflect its meaning at all.
-  # Note: If this parameter is set to true, it won't hide tools.
-  # Tip:  Override this parameter for ${TOOL} with POWERLEVEL9K_ASDF_${TOOL}_PROMPT_ALWAYS_SHOW.
-  typeset -g POWERLEVEL9K_ASDF_PROMPT_ALWAYS_SHOW=false
+      local current global rows
+      current=$(command mise ls --current --json </dev/null 2>/dev/null) || return
+      # --global filters the effective selection: overrides can hide the baseline.
+      # Query from home without shell version overrides, leaving this shell untouched.
+      global=$(
+        unset -m 'MISE_*_VERSION'
+        command mise --cd "$HOME" ls --global --json
+      ) </dev/null 2>/dev/null || return
+      rows=$("$json_parser" -nr --argjson current "$current" --argjson global "$global" '
+        $current | to_entries[] | .key as $tool | .value[] |
+        .version as $version |
+        select(([$global[$tool][]?.version] | index($version)) == null) |
+        [$tool, $version] | map(gsub("[[:cntrl:]]"; " ")) | join("\t")
+      ' 2>/dev/null) || return
 
-  # If set to false, hide tool versions that are equal to "system".
-  #
-  # Note: If this parameter is set to true, it won't hide tools.
-  # Tip: Override this parameter for ${TOOL} with POWERLEVEL9K_ASDF_${TOOL}_SHOW_SYSTEM.
-  typeset -g POWERLEVEL9K_ASDF_SHOW_SYSTEM=true
-
-  # If set to non-empty value, hide tools unless there is a file matching the specified file pattern
-  # in the current directory, or its parent directory, or its grandparent directory, and so on.
-  #
-  # Note: If this parameter is set to empty value, it won't hide tools.
-  # Note: SHOW_ON_UPGLOB isn't specific to asdf. It works with all prompt segments.
-  # Tip: Override this parameter for ${TOOL} with POWERLEVEL9K_ASDF_${TOOL}_SHOW_ON_UPGLOB.
-  #
-  # Example: Hide nodejs version when there is no package.json and no *.js files in the current
-  # directory, in `..`, in `../..` and so on.
-  #
-  #   typeset -g POWERLEVEL9K_ASDF_NODEJS_SHOW_ON_UPGLOB='*.js|package.json'
-  typeset -g POWERLEVEL9K_ASDF_SHOW_ON_UPGLOB=
-
-  # Ruby version from asdf.
-  typeset -g POWERLEVEL9K_ASDF_RUBY_FOREGROUND=168
-  # typeset -g POWERLEVEL9K_ASDF_RUBY_VISUAL_IDENTIFIER_EXPANSION='⭐'
-  # typeset -g POWERLEVEL9K_ASDF_RUBY_SHOW_ON_UPGLOB='*.foo|*.bar'
-
-  # Python version from asdf.
-  typeset -g POWERLEVEL9K_ASDF_PYTHON_FOREGROUND=37
-  # typeset -g POWERLEVEL9K_ASDF_PYTHON_VISUAL_IDENTIFIER_EXPANSION='⭐'
-  # typeset -g POWERLEVEL9K_ASDF_PYTHON_SHOW_ON_UPGLOB='*.foo|*.bar'
-
-  # Go version from asdf.
-  typeset -g POWERLEVEL9K_ASDF_GOLANG_FOREGROUND=37
-  # typeset -g POWERLEVEL9K_ASDF_GOLANG_VISUAL_IDENTIFIER_EXPANSION='⭐'
-  # typeset -g POWERLEVEL9K_ASDF_GOLANG_SHOW_ON_UPGLOB='*.foo|*.bar'
-
-  # Node.js version from asdf.
-  typeset -g POWERLEVEL9K_ASDF_NODEJS_FOREGROUND=70
-  # typeset -g POWERLEVEL9K_ASDF_NODEJS_VISUAL_IDENTIFIER_EXPANSION='⭐'
-  # typeset -g POWERLEVEL9K_ASDF_NODEJS_SHOW_ON_UPGLOB='*.foo|*.bar'
-
-  # Rust version from asdf.
-  typeset -g POWERLEVEL9K_ASDF_RUST_FOREGROUND=37
-  # typeset -g POWERLEVEL9K_ASDF_RUST_VISUAL_IDENTIFIER_EXPANSION='⭐'
-  # typeset -g POWERLEVEL9K_ASDF_RUST_SHOW_ON_UPGLOB='*.foo|*.bar'
-
-  # .NET Core version from asdf.
-  typeset -g POWERLEVEL9K_ASDF_DOTNET_CORE_FOREGROUND=134
-  # typeset -g POWERLEVEL9K_ASDF_DOTNET_CORE_VISUAL_IDENTIFIER_EXPANSION='⭐'
-  # typeset -g POWERLEVEL9K_ASDF_DOTNET_SHOW_ON_UPGLOB='*.foo|*.bar'
-
-  # Flutter version from asdf.
-  typeset -g POWERLEVEL9K_ASDF_FLUTTER_FOREGROUND=38
-  # typeset -g POWERLEVEL9K_ASDF_FLUTTER_VISUAL_IDENTIFIER_EXPANSION='⭐'
-  # typeset -g POWERLEVEL9K_ASDF_FLUTTER_SHOW_ON_UPGLOB='*.foo|*.bar'
-
-  # Lua version from asdf.
-  typeset -g POWERLEVEL9K_ASDF_LUA_FOREGROUND=32
-  # typeset -g POWERLEVEL9K_ASDF_LUA_VISUAL_IDENTIFIER_EXPANSION='⭐'
-  # typeset -g POWERLEVEL9K_ASDF_LUA_SHOW_ON_UPGLOB='*.foo|*.bar'
-
-  # Java version from asdf.
-  typeset -g POWERLEVEL9K_ASDF_JAVA_FOREGROUND=32
-  # typeset -g POWERLEVEL9K_ASDF_JAVA_VISUAL_IDENTIFIER_EXPANSION='⭐'
-  # typeset -g POWERLEVEL9K_ASDF_JAVA_SHOW_ON_UPGLOB='*.foo|*.bar'
-
-  # Perl version from asdf.
-  typeset -g POWERLEVEL9K_ASDF_PERL_FOREGROUND=67
-  # typeset -g POWERLEVEL9K_ASDF_PERL_VISUAL_IDENTIFIER_EXPANSION='⭐'
-  # typeset -g POWERLEVEL9K_ASDF_PERL_SHOW_ON_UPGLOB='*.foo|*.bar'
-
-  # Erlang version from asdf.
-  typeset -g POWERLEVEL9K_ASDF_ERLANG_FOREGROUND=125
-  # typeset -g POWERLEVEL9K_ASDF_ERLANG_VISUAL_IDENTIFIER_EXPANSION='⭐'
-  # typeset -g POWERLEVEL9K_ASDF_ERLANG_SHOW_ON_UPGLOB='*.foo|*.bar'
-
-  # Elixir version from asdf.
-  typeset -g POWERLEVEL9K_ASDF_ELIXIR_FOREGROUND=129
-  # typeset -g POWERLEVEL9K_ASDF_ELIXIR_VISUAL_IDENTIFIER_EXPANSION='⭐'
-  # typeset -g POWERLEVEL9K_ASDF_ELIXIR_SHOW_ON_UPGLOB='*.foo|*.bar'
-
-  # Postgres version from asdf.
-  typeset -g POWERLEVEL9K_ASDF_POSTGRES_FOREGROUND=31
-  # typeset -g POWERLEVEL9K_ASDF_POSTGRES_VISUAL_IDENTIFIER_EXPANSION='⭐'
-  # typeset -g POWERLEVEL9K_ASDF_POSTGRES_SHOW_ON_UPGLOB='*.foo|*.bar'
-
-  # PHP version from asdf.
-  typeset -g POWERLEVEL9K_ASDF_PHP_FOREGROUND=99
-  # typeset -g POWERLEVEL9K_ASDF_PHP_VISUAL_IDENTIFIER_EXPANSION='⭐'
-  # typeset -g POWERLEVEL9K_ASDF_PHP_SHOW_ON_UPGLOB='*.foo|*.bar'
-
-  # Haskell version from asdf.
-  typeset -g POWERLEVEL9K_ASDF_HASKELL_FOREGROUND=172
-  # typeset -g POWERLEVEL9K_ASDF_HASKELL_VISUAL_IDENTIFIER_EXPANSION='⭐'
-  # typeset -g POWERLEVEL9K_ASDF_HASKELL_SHOW_ON_UPGLOB='*.foo|*.bar'
-
-  # Julia version from asdf.
-  typeset -g POWERLEVEL9K_ASDF_JULIA_FOREGROUND=70
-  # typeset -g POWERLEVEL9K_ASDF_JULIA_VISUAL_IDENTIFIER_EXPANSION='⭐'
-  # typeset -g POWERLEVEL9K_ASDF_JULIA_SHOW_ON_UPGLOB='*.foo|*.bar'
+      local -A tool_icons=(
+        ruby RUBY_ICON             python PYTHON_ICON
+        go GOLANG_ICON             golang GOLANG_ICON
+        node NODEJS_ICON           nodejs NODEJS_ICON
+        rust RUST_ICON             dotnet DOTNET_CORE_ICON
+        dotnet-core DOTNET_CORE_ICON flutter FLUTTER_ICON
+        lua LUA_ICON               java JAVA_ICON
+        perl PERL_ICON             erlang ERLANG_ICON
+        elixir ELIXIR_ICON         postgres POSTGRES_ICON
+        postgresql POSTGRES_ICON   php PHP_ICON
+        haskell HASKELL_ICON       ghc HASKELL_ICON
+        julia JULIA_ICON
+      )
+      local row tool version icon state rust_output rust_version
+      local -i rust_queried=0
+      for row in "${(@f)rows}"; do
+        [[ -n $row ]] || continue
+        tool=${row%%$'\t'*}
+        version=${row#*$'\t'}
+        if [[ $tool == rust ]]; then
+          # Channels such as "stable" aren't compiler versions. Query the active
+          # compiler once without installing tools; retain selections if unavailable.
+          if (( ! rust_queried )); then
+            rust_queried=1
+            if (( $+commands[rustc] )); then
+              rust_output=$(RUSTUP_AUTO_INSTALL=0 MISE_AUTO_INSTALL=false MISE_EXEC_AUTO_INSTALL=false \
+                command rustc --version </dev/null 2>/dev/null) || rust_output=
+              if [[ $rust_output == 'rustc '* ]]; then
+                rust_version=${${rust_output#rustc }%%[[:space:]]*}
+                [[ $rust_version == <->.<->.<->(|-*) ]] || rust_version=
+              fi
+            fi
+          fi
+          if [[ -n $rust_version ]]; then
+            [[ -z $_my_mise_shown[RUST] ]] || continue
+            version=$rust_version
+          fi
+        fi
+        icon=$tool_icons[$tool]
+        if [[ -n $icon ]]; then
+          state=${icon%_ICON}
+          p10k segment -s "$state" -f 66 -r -i "$icon" -t "${version//\%/%%}"
+        else
+          state=${${(U)tool}//[^A-Z0-9_]/_}
+          case $tool in
+            npm:pnpm) state=PNPM ;;
+            npm:yarn) state=YARN ;;
+            npm:npm) state=NPM ;;
+          esac
+          p10k segment -s "$state" -f 66 \
+            -i "${tool//\%/%%}" -t "${version//\%/%%}"
+        fi
+        _my_mise_shown[$state]=1
+      done
+    } always {
+      # Restore fallbacks even when mise is missing, fails, or filters every tool.
+      # Apply each final state once, so redraws don't toggle visibility repeatedly.
+      local fallback_tool segment visibility
+      local -a display
+      for fallback_tool segment in \
+        GOLANG go_version RUST rust_version FLUTTER fvm \
+        LUA luaenv PERL plenv HASKELL haskell_stack; do
+        visibility=show
+        [[ -n $_my_mise_shown[$fallback_tool] ]] && visibility=hide
+        display+=("*/$segment=$visibility")
+      done
+      p10k display "${display[@]}"
+    }
+  }
+  # No instant_prompt_mise: versions are queried only once the shell is ready.
 
   ##########[ nordvpn: nordvpn connection status, linux only (https://nordvpn.com/) ]###########
   # NordVPN connection indicator color.
@@ -890,9 +885,11 @@
   typeset -g POWERLEVEL9K_VIRTUALENV_FOREGROUND=37
   # Don't show Python version next to the virtual environment name.
   typeset -g POWERLEVEL9K_VIRTUALENV_SHOW_PYTHON_VERSION=false
-  # If set to "false", won't show virtualenv if pyenv is already shown.
-  # If set to "if-different", won't show virtualenv if it's the same as pyenv.
-  typeset -g POWERLEVEL9K_VIRTUALENV_SHOW_WITH_PYENV=false
+  # Keep the environment name when mise replaces pyenv's version. Otherwise retain
+  # the existing rule that pyenv takes precedence over virtualenv.
+  typeset -g POWERLEVEL9K_VIRTUALENV_SHOW_WITH_PYENV=true
+  typeset -g POWERLEVEL9K_VIRTUALENV_CONTENT_EXPANSION='${${_my_mise_shown[PYTHON]:-${(M)${#P9K_PYENV_PYTHON_VERSION}:#0}}:+${P9K_CONTENT}}'
+  typeset -g POWERLEVEL9K_VIRTUALENV_VISUAL_IDENTIFIER_EXPANSION='${${_my_mise_shown[PYTHON]:-${(M)${#P9K_PYENV_PYTHON_VERSION}:#0}}:+${P9K_VISUAL_IDENTIFIER}}'
   # Separate environment name from Python version only with a space.
   typeset -g POWERLEVEL9K_VIRTUALENV_{LEFT,RIGHT}_DELIMITER=
   # Custom icon.
@@ -947,15 +944,28 @@
   # - P9K_CONTENT                Current pyenv environment (pyenv version-name).
   # - P9K_PYENV_PYTHON_VERSION   Current python version (python --version).
   #
-  # The default format has the following logic:
-  #
-  # 1. Display "$P9K_CONTENT $P9K_PYENV_PYTHON_VERSION" if $P9K_PYENV_PYTHON_VERSION is not
-  #   empty and unequal to $P9K_CONTENT.
-  # 2. Otherwise display just "$P9K_CONTENT".
-  typeset -g POWERLEVEL9K_PYENV_CONTENT_EXPANSION='${P9K_CONTENT}${${P9K_PYENV_PYTHON_VERSION:#$P9K_CONTENT}:+ $P9K_PYENV_PYTHON_VERSION}'
-
-  # Custom icon.
-  # typeset -g POWERLEVEL9K_PYENV_VISUAL_IDENTIFIER_EXPANSION='⭐'
+  # Preserve pyenv's normal format as a fallback. When mise displays Python,
+  # keep only named environments; virtualenv supplies the name when it is active.
+  function _my_pyenv_content() {
+    emulate -L zsh
+    if [[ -z $_my_mise_shown[PYTHON] ]]; then
+      print -rn -- "${P9K_CONTENT}${${P9K_PYENV_PYTHON_VERSION:#$P9K_CONTENT}:+ $P9K_PYENV_PYTHON_VERSION}"
+      return
+    fi
+    [[ -z $VIRTUAL_ENV ]] || return
+    local root=${PYENV_ROOT:-$HOME/.pyenv}/versions name resolved
+    local -a names
+    for name in ${(s.:.)P9K_CONTENT}; do
+      resolved=$root/${name//%%/%}
+      resolved=${resolved:A}
+      if [[ $resolved == ${root:A}/*/envs/* || -f $resolved/pyvenv.cfg ]]; then
+        names+=("${name:t}")
+      fi
+    done
+    print -rn -- "${(j.:.)names}"
+  }
+  typeset -g POWERLEVEL9K_PYENV_CONTENT_EXPANSION='$(_my_pyenv_content)'
+  typeset -g POWERLEVEL9K_PYENV_VISUAL_IDENTIFIER_EXPANSION='${${:-$(_my_pyenv_content)}:+${P9K_VISUAL_IDENTIFIER}}'
 
   ################[ goenv: go environment (https://github.com/syndbg/goenv) ]################
   # Goenv color.
